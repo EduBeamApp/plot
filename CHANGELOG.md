@@ -2,6 +2,10 @@
 
 All notable changes to `@edubeam/plot` are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.4.1 (unreleased)
+
+- A point mass's ball is smaller, still a little larger than a node's marker painted on top of it.
+
 ## 0.4.0 (2026-12-01)
 
 - Masses for vibration problems, from `@edubeam/fem` 0.4.0 (now the peer dependency): `nodalMass` (kg), drawn

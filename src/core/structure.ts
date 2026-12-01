@@ -1204,7 +1204,7 @@ const nodalMassItems = (
   options: StructureSceneOptions
 ): SceneItem[] => {
   // Larger than a node's marker, which an editor paints on top of it
-  const r = size.hinge * 2.5;
+  const r = size.hinge * 1.9;
   const offset = r + 5;
   return [
     {
