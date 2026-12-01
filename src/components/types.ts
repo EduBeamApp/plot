@@ -37,6 +37,8 @@ export interface StructurePlotProps {
   diagramSize?: number;
   /** Largest displacement on the deformed shape, px. */
   deformedSize?: number;
+  /** Write the deformed shape's largest displacement (the default); off for a vibration mode's shape. */
+  displacementValues?: boolean;
   /** px per SI unit for a result, to draw several plots at one scale. */
   diagramScale?: Partial<Record<ResultLayer, number>>;
   momentOnTensionSide?: boolean;

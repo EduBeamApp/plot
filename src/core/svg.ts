@@ -70,6 +70,8 @@ export interface StructureSvgOptions {
   readonly colors?: Partial<Record<Tone | 'paper', string>>;
   readonly diagramSize?: number;
   readonly deformedSize?: number;
+  /** Write the deformed shape's largest displacement (the default); off for a vibration mode's shape. */
+  readonly displacementValues?: boolean;
   readonly momentOnTensionSide?: boolean;
   readonly resultLabelMode?: ResultLabelMode;
   /** `names` draws the reactions as an exercise's unknowns, as `StructurePlot`'s `reactionLabels`. */
@@ -113,6 +115,7 @@ export const structureSvg = (model: PlotModel, options: StructureSvgOptions = {}
       numberFormat: options.numberFormat ?? DEFAULT_NUMBER_FORMAT,
       diagramSize: options.diagramSize ?? (options.compact ? 26 : 48),
       deformedSize: options.deformedSize ?? (options.compact ? 18 : 30),
+      displacementValues: options.displacementValues,
       momentOnTensionSide: options.momentOnTensionSide ?? true,
       resultLabelMode: options.resultLabelMode ?? 'horizontal',
       reactionLabels: options.reactionLabels,

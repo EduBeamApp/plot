@@ -69,6 +69,10 @@ export type PlotLoad =
         readonly dz?: number;
         readonly ry?: number;
       }
+    /** A point mass at a node, kg: for a vibration problem. */
+    | { readonly kind: 'nodalMass'; readonly node: string; readonly mass: number }
+    /** A mass spread evenly along a member, kg/m. */
+    | { readonly kind: 'memberMass'; readonly member: string; readonly mass: number }
   ) & {
     /** Where the caller keeps it, to tell which drawn load is which (the editor's `nodalLoad:3`). */
     readonly source?: string;

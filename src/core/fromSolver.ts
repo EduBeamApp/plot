@@ -9,7 +9,9 @@ import {
   BeamElementUniformEdgeLoad,
   BeamTemperatureLoad,
   DofID,
+  ModalSolver,
   type LoadCase,
+  type Mode,
   type Node,
   type Solver,
 } from '@edubeam/fem';
@@ -19,6 +21,11 @@ import { cleanPiecewise, fitPiece, maxAbs, type Piecewise } from './polynomial';
 export interface FromSolverOptions {
   /** Index into `solver.loadCases`. */
   readonly loadCase?: number;
+  /**
+   * For a solved ModalSolver, the mode (index into `solver.modes`, lowest first) whose shape the
+   * results carry as `u` and `w`. Its scale is arbitrary, and N, V, M and the reactions are zero.
+   */
+  readonly mode?: number;
 }
 
 /** Internal forces are at most cubic along a member, displacements at most quintic. */
@@ -105,6 +112,14 @@ const extractLoads = (solver: Solver, lc: LoadCase): PlotLoad[] => {
     }
   }
 
+  for (const [i, nm] of lc.nodalMassList.entries()) {
+    if (solver.domain.nodes.has(nm.target))
+      loads.push({ kind: 'nodalMass', node: nm.target, mass: nm.mass, source: `nodalMass:${i}` });
+  }
+  for (const [i, em] of lc.elementMassList.entries()) {
+    loads.push({ kind: 'memberMass', member: em.target, mass: em.mass, source: `elementMass:${i}` });
+  }
+
   for (const [i, pd] of lc.prescribedBC.entries()) {
     const v = pd.prescribedValues;
     loads.push({
@@ -166,6 +181,24 @@ const memberResults = (beam: Beam2D, lc: LoadCase): MemberResults => {
     M: pieces((x) => beam.computeBendingMomentAt(lc, x), FORCE_DEGREE),
     u: pieces((x) => displacement(x / l).u, DISPLACEMENT_DEGREE),
     w: pieces((x) => displacement(x / l).w, DISPLACEMENT_DEGREE),
+  };
+};
+
+/** A vibration mode's shape along the member: the end displacements spread by the member's shapes. */
+const modeResults = (beam: Beam2D, mode: Mode): MemberResults => {
+  const { l } = beam.computeGeo();
+  const end = beam.computeModeEndDisplacement(mode);
+  const zero = [fitPiece(() => 0, 0, l, 0)];
+  const piece = (f: (xi: number) => number) => [fitPiece((x) => f(x / l), 0, l, DISPLACEMENT_DEGREE)];
+  return {
+    N: zero,
+    V: zero,
+    M: zero,
+    u: piece((xi) => (1 - xi) * end[0] + xi * end[3]),
+    w: piece((xi) => {
+      const s = beam.computeEndShapes(xi);
+      return s[0] * end[1] + s[1] * end[2] + s[2] * end[4] + s[3] * end[5];
+    }),
   };
 };
 
@@ -232,6 +265,13 @@ export const modelFromSolver = (solver: Solver, options: FromSolverOptions = {})
     })),
     loads: extractLoads(solver, lc),
   };
+
+  if (options.mode !== undefined) {
+    const mode = solver instanceof ModalSolver ? solver.modes[options.mode] : undefined;
+    if (!mode) return model;
+    const members = cleanResults(Object.fromEntries(beams.map((b) => [b.label, modeResults(b, mode)])));
+    return { ...model, results: { members, reactions: [] } };
+  }
 
   if (!lc.solved) return model;
 

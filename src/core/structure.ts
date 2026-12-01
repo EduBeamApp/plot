@@ -166,6 +166,11 @@ export interface StructureSceneOptions {
   readonly diagramSize: number;
   /** Largest displacement on the deformed shape, px. */
   readonly deformedSize: number;
+  /**
+   * The deformed shape's largest displacement written where it is (the default). Off for a shape
+   * whose size means nothing, such as a vibration mode's.
+   */
+  readonly displacementValues?: boolean;
   /** Fixed px per SI unit for a result, to draw several plots at one scale. */
   readonly diagramScale?: Partial<Record<ResultLayer, number>>;
   /** M on the tension side (most of Europe); off draws it on the compression side. */
@@ -1185,6 +1190,89 @@ const pointMomentItems = (
   ];
 };
 
+/** A mass is a quantity of its own, so it keeps its unit even where loads are bare numbers. */
+const massText = (si: number, massUnit: Unit, options: StructureSceneOptions): string =>
+  formatQuantity(si, massUnit, options.loadNumberFormat ?? options.numberFormat);
+
+/** A point mass: a solid ball on the node, as textbooks draw one, its value clear of the members. */
+const nodalMassItems = (
+  load: Extract<PlotLoad, { kind: 'nodalMass' }>,
+  node: PlotNode,
+  away: Vec,
+  units: Units,
+  size: Sizes,
+  options: StructureSceneOptions
+): SceneItem[] => {
+  // Larger than a node's marker, which an editor paints on top of it
+  const r = size.hinge * 2.5;
+  const offset = r + 5;
+  return [
+    {
+      kind: 'circle',
+      group: 'loads',
+      layer: LAYERS.load,
+      at: anchor(node.x, node.z),
+      r,
+      tone: 'load',
+      width: 1,
+      fill: 'tone',
+    },
+    {
+      kind: 'text',
+      group: 'loads',
+      layer: LAYERS.label,
+      at: anchor(node.x, node.z, away.x * offset, away.y * offset),
+      text: massText(load.mass, units.mass, options),
+      tone: 'load',
+      align: away.x < -0.3 ? 'end' : away.x > 0.3 ? 'start' : 'middle',
+      baseline: away.y < -0.3 ? 'bottom' : away.y > 0.3 ? 'top' : 'middle',
+      priority: LOAD_PRIORITY,
+    },
+  ];
+};
+
+/** A mass along a member: a row of solid dots beside it, and its value under them. */
+const memberMassItems = (
+  load: Extract<PlotLoad, { kind: 'memberMass' }>,
+  f: MemberFrame,
+  units: Units,
+  options: StructureSceneOptions
+): SceneItem[] => {
+  let angle = (Math.atan2(f.tz, f.tx) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  if (angle <= -90) angle += 180;
+  const r = (angle * Math.PI) / 180;
+  // Above the member as the text reads, the side a temperature load leaves free.
+  const up = { x: Math.sin(r), y: -Math.cos(r) };
+  return [
+    {
+      kind: 'path',
+      group: 'loads',
+      layer: LAYERS.load,
+      tone: 'load',
+      width: 4,
+      dash: '0 8',
+      cap: 'round',
+      segments: [
+        { op: 'M', p: at(f, 0, up.x * 6, up.y * 6) },
+        { op: 'L', p: at(f, f.length, up.x * 6, up.y * 6) },
+      ],
+    },
+    {
+      kind: 'text',
+      group: 'loads',
+      layer: LAYERS.label,
+      at: at(f, f.length / 2, up.x * 12, up.y * 12),
+      text: massText(load.mass, units.massPerLength, options),
+      tone: 'load',
+      align: 'middle',
+      baseline: 'bottom',
+      priority: LOAD_PRIORITY,
+      rotate: angle,
+    },
+  ];
+};
+
 const temperatureItems = (
   load: Extract<PlotLoad, { kind: 'temperature' }>,
   f: MemberFrame,
@@ -1514,6 +1602,17 @@ const loadItems = (
       case 'prescribed': {
         const node = nodes.get(load.node);
         if (node) items.push(...prescribedItems(load, node, awayFrom(model, node, { x: 1, y: 0 }), units, size, fmt));
+        break;
+      }
+      case 'nodalMass': {
+        const node = nodes.get(load.node);
+        if (node)
+          items.push(...nodalMassItems(load, node, awayFrom(model, node, { x: 0, y: -1 }), units, size, options));
+        break;
+      }
+      case 'memberMass': {
+        const f = frames.get(load.member);
+        if (f) items.push(...memberMassItems(load, f, units, options));
         break;
       }
     }
@@ -2644,7 +2743,8 @@ export const buildStructureScene = (model: PlotModel, options: StructureSceneOpt
         if (r)
           items.push({ ...deformedPath(frameOf(frames, m.id), r, k.w, size.deformed), entity: memberEntity(m.id) });
       }
-      for (const peak of largestDisplacements(model, frames, results.members)) {
+      const peaks = options.displacementValues === false ? [] : largestDisplacements(model, frames, results.members);
+      for (const peak of peaks) {
         const f = frameOf(frames, peak.member);
         const d = { x: peak.u * f.tx + peak.w * f.nx, y: peak.u * f.tz + peak.w * f.nz };
         const p = at(f, peak.x, k.w * d.x, k.w * d.y);

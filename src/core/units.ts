@@ -16,6 +16,10 @@ export interface Units {
   readonly displacement: Unit;
   readonly rotation: Unit;
   readonly temperature: Unit;
+  /** A point mass. */
+  readonly mass: Unit;
+  /** A mass along a member. */
+  readonly massPerLength: Unit;
 }
 
 export type UnitKind = keyof Units;
@@ -28,6 +32,8 @@ export const SI_UNITS: Units = {
   displacement: { symbol: 'm', scale: 1 },
   rotation: { symbol: 'rad', scale: 1 },
   temperature: { symbol: 'K', scale: 1 },
+  mass: { symbol: 'kg', scale: 1 },
+  massPerLength: { symbol: 'kg/m', scale: 1 },
 };
 
 /** kN, kNm and mm: what structural engineering courses read. The default. */
@@ -39,6 +45,8 @@ export const KN_UNITS: Units = {
   displacement: { symbol: 'mm', scale: 1e3 },
   rotation: { symbol: 'mrad', scale: 1e3 },
   temperature: { symbol: 'K', scale: 1 },
+  mass: { symbol: 'kg', scale: 1 },
+  massPerLength: { symbol: 'kg/m', scale: 1 },
 };
 
 export const resolveUnits = (units?: Partial<Units>): Units => ({ ...KN_UNITS, ...units });

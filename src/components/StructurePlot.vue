@@ -34,6 +34,8 @@ const props = withDefaults(defineProps<StructurePlotProps>(), {
   resultLabelMode: 'horizontal',
   animate: true,
   hover: false,
+  // Vue casts a missing boolean to false; the values are written unless asked otherwise
+  displacementValues: true,
 });
 
 const emit = defineEmits<StructurePlotEmits>();
@@ -81,6 +83,7 @@ const options = computed(() => ({
   numberFormat: props.numberFormat ?? DEFAULT_NUMBER_FORMAT,
   diagramSize: props.diagramSize ?? (props.compact ? 26 : 48),
   deformedSize: props.deformedSize ?? (props.compact ? 18 : 30),
+  displacementValues: props.displacementValues,
   diagramScale: props.diagramScale,
   momentOnTensionSide: props.momentOnTensionSide,
   resultLabelMode: props.resultLabelMode,

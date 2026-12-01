@@ -2,6 +2,15 @@
 
 All notable changes to `@edubeam/plot` are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.4.0 (unreleased)
+
+- Masses for vibration problems, from `@edubeam/fem` 0.4.0 (now the peer dependency): `nodalMass` (kg), drawn
+  as a solid ball on its node, and `memberMass` (kg/m), a row of dots along its member. Each keeps its unit
+  even where loads are bare numbers; `Units` gains `mass` and `massPerLength`.
+- `modelFromSolver(solver, { mode })` reads a solved `ModalSolver`'s mode shape into `u` and `w`, drawn as
+  the deformed shape. `displacementValues: false` leaves out its largest value, which means nothing for a
+  mode's arbitrary scale.
+
 ## 0.3.3 (2026-11-21)
 
 ## unreleased
