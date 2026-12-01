@@ -2,7 +2,7 @@
 
 All notable changes to `@edubeam/plot` are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-01)
 
 - Masses for vibration problems, from `@edubeam/fem` 0.4.0 (now the peer dependency): `nodalMass` (kg), drawn
   as a solid ball on its node, and `memberMass` (kg/m), a row of dots along its member. Each keeps its unit
