@@ -2,7 +2,7 @@
 
 All notable changes to `@edubeam/plot` are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## 0.4.1 (unreleased)
+## 0.4.1 (2026-12-01)
 
 - A point mass's ball is smaller, still a little larger than a node's marker painted on top of it.
 
